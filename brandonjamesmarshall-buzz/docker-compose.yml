@@ -87,7 +87,7 @@ services:
     # Tracks upstream's recommended pre-release tag, pinned to an immutable
     # digest (resolved 2026-07-30) — refresh in a reviewed commit. Upstream has
     # no semver release tags yet; switch to one when they exist.
-    image: ghcr.io/block/buzz:main@sha256:6273b55d81a874ca4eb790a6256f08fcf36a582934ea1b7c529dd906c0cc7fd5
+    image: ghcr.io/block/buzz:main@sha256:38e38da3f379d065e2a5c7561e8cea26bf9758f3f6b60a654fa9d8b5de141bd3
     restart: unless-stopped
     env_file:
       - path: ${APP_DATA_DIR}/.env
@@ -155,7 +155,7 @@ services:
   # pairing"); while unset, desktop pairing falls back to <relay>/pair and
   # fails 404, which is just "pairing not configured", not an error here.
   pairing:
-    image: ghcr.io/block/buzz:main@sha256:6273b55d81a874ca4eb790a6256f08fcf36a582934ea1b7c529dd906c0cc7fd5
+    image: ghcr.io/block/buzz:main@sha256:38e38da3f379d065e2a5c7561e8cea26bf9758f3f6b60a654fa9d8b5de141bd3
     restart: unless-stopped
     entrypoint: ["/usr/local/bin/buzz-pair-relay"]
     mem_limit: 256m
