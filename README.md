@@ -233,6 +233,9 @@ Tunables in [`renovate.json`](./renovate.json):
   [`ghcr_release_age.py`](./.github/scripts/ghcr_release_age.py) to match.
 - Per-image `automerge: false` in `packageRules` if you want hands-on
   review of certain apps (security-critical ones, for example).
+  For ghcr.io apps, also add the app folder to `MANUAL_APPS` in
+  [`ghcr_release_age.py`](./.github/scripts/ghcr_release_age.py), which
+  doesn't read `renovate.json`.
 
 ---
 

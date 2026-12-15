@@ -51,9 +51,6 @@ from pathlib import Path
 # Keep in step with minimumReleaseAge in renovate.json.
 MIN_AGE_DAYS = 14
 
-# Newer versions to track per image; bounds registry lookups per run.
-MAX_TRACKED = 15
-
 # ghcr.io image -> GitHub repo, where they differ. Others map 1:1.
 REPO_OVERRIDES = {
     "actions/actions-runner": "actions/runner",
@@ -64,6 +61,11 @@ REPO_OVERRIDES = {
 MANUAL_MAJOR_APPS = {
     "brandonjamesmarshall-paperless-ngx",
 }
+
+# App folders this updater must never touch: the ghcr.io equivalent of a
+# per-image `automerge: false` rule in renovate.json. Update those by hand,
+# or with the Dependency Dashboard checkbox.
+MANUAL_APPS: set[str] = set()
 
 IMAGE_RE = re.compile(
     r"^(?P<indent>\s*image:\s*)ghcr\.io/(?P<owner>[a-z0-9._-]+)/(?P<name>[a-z0-9._-]+)"
@@ -136,17 +138,24 @@ def ts(value: str) -> dt.datetime:
     return dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def newer_releases(repo: str, current: Version) -> list[tuple[Version, dt.datetime]]:
+def newer_releases(
+    repo: str, current: Version, allow_major: bool
+) -> list[tuple[Version, dt.datetime]]:
     """(version, published_at) for published, non-prerelease X.Y.Z releases
-    above current, newest first."""
+    above current, newest first. All of them (the API's newest 100), not a
+    top-N: a version keeps aging while newer ones arrive, so it has to stay
+    in view until it qualifies."""
     out = {}
     for rel in github_releases(repo):
         if rel.get("draft") or rel.get("prerelease") or not rel.get("published_at"):
             continue
         parsed = parse(rel.get("tag_name") or "")
-        if parsed and parsed[1] > current:
-            out[parsed[1]] = ts(rel["published_at"])
-    return sorted(out.items(), reverse=True)[:MAX_TRACKED]
+        if not parsed or parsed[1] <= current:
+            continue
+        if not allow_major and parsed[1][0] > current[0]:
+            continue
+        out[parsed[1]] = ts(rel["published_at"])
+    return sorted(out.items(), reverse=True)
 
 
 def update_umbrel_version(app_yml: Path, image: str, new: Version, dry_run: bool) -> str | None:
@@ -195,6 +204,9 @@ def main() -> int:
             if not parsed:
                 summary.append(f"| {app} | `{image}:{tag}` | rolling tag, Renovate handles digests |")
                 continue
+            if app in MANUAL_APPS:
+                summary.append(f"| {app} | `{image}:{tag}` | manual updates only (MANUAL_APPS) |")
+                continue
             checked += 1
             prefix, current = parsed
             repo = REPO_OVERRIDES.get(f"{owner}/{name}", f"{owner}/{name}")
@@ -204,10 +216,8 @@ def main() -> int:
             waiting = []
             try:
                 token = ghcr_token(owner, name)
-                for v, published in newer_releases(repo, current):
-                    if app in MANUAL_MAJOR_APPS and v[0] > current[0]:
-                        waiting.append(f"{prefix}{fmt(v)} is a major, needs a human")
-                        continue
+                allow_major = app not in MANUAL_MAJOR_APPS
+                for v, published in newer_releases(repo, current, allow_major):
                     digest = ghcr_digest(owner, name, prefix + fmt(v), token)
                     if not digest:
                         continue  # release without an image (yet)
@@ -223,7 +233,9 @@ def main() -> int:
                         waiting.append(f"{prefix}{fmt(v)} ready {ready.date()}")
             except (urllib.error.URLError, KeyError, ValueError) as err:
                 errors += 1
-                new_state[image] = seen_before  # keep clocks through an outage
+                # Keep clocks through an outage, but keep what this run did
+                # observe (a digest change must still restart its clock).
+                new_state[image] = {**seen_before, **seen}
                 print(f"::warning::{app}: lookup failed for {image} ({repo}): {err}")
                 summary.append(f"| {app} | `{image}:{tag}` | lookup failed: {err} |")
                 continue
@@ -235,8 +247,12 @@ def main() -> int:
                 continue
 
             v, digest, first_seen = pick
-            # Versions at or below the new one no longer need a clock.
-            new_state[image] = {k: e for k, e in seen.items() if parse(k)[1] > v}
+            # Keep every clock, the picked one included: the state is saved
+            # before the app commit is pushed, and if that push fails the
+            # next run must still find this version aged. Once master has
+            # the new version, the next run stops tracking it (and anything
+            # older) by itself.
+            new_state[image] = seen
             new_tag = prefix + fmt(v)
             line = f"{m.group('indent')}{image}:{new_tag}@{digest}{m.group('trail')}"
             text = text[: m.start()] + line + text[m.end() :]
