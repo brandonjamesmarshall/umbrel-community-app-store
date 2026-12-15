@@ -217,11 +217,13 @@ the wait window.
 
 **Images on ghcr.io** need one extra piece. Renovate can't read release
 dates from ghcr.io, so it would hold their version bumps forever. Instead,
-[a daily workflow](./.github/workflows/ghcr-release-age.yml) dates each
-version from the upstream project's GitHub release and commits the newest
-one that is at least 14 days old (tag, digest and `version:` field), so the
-same quarantine applies. A version with no matching GitHub release is never
-picked. Renovate still handles ghcr.io digest refreshes, and its Dependency
+[a daily workflow](./.github/workflows/ghcr-release-age.yml) runs its own
+14-day clock: a version qualifies once the workflow has seen the same image
+digest for it for 14 days and it has a published GitHub release that old.
+It then commits the newest qualifying version (tag, digest and `version:`
+field). Re-pushing a tag restarts that version's clock, and a version whose
+release is pulled is never picked. The clocks live on the
+`ghcr-release-age-state` branch; deleting it only delays updates. Renovate still handles ghcr.io digest refreshes, and its Dependency
 Dashboard checkboxes still work to expedite a ghcr.io update by hand.
 
 Tunables in [`renovate.json`](./renovate.json):

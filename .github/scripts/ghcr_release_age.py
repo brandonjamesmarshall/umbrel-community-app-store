@@ -1,33 +1,40 @@
 #!/usr/bin/env python3
-"""Bump ghcr.io images to their newest release that is at least 14 days old.
+"""Bump ghcr.io images to their newest version that has aged 14 days.
 
 Why this exists: Renovate cannot read release dates from ghcr.io, and with
 the repo-wide 14-day minimumReleaseAge it holds every ghcr.io version bump
 forever (the "Pending Status Checks" list on the Dependency Dashboard).
 Turning the age check off for ghcr.io would drop the supply-chain
-quarantine, so instead this script dates each version from the upstream
-project's GitHub release (`published_at` is set by GitHub and can't be
-backdated) and applies the same rule Renovate uses where it does have
-dates: take the newest version that is old enough, not just the newest.
+quarantine, so this script runs its own.
 
-For every `ghcr.io/<owner>/<name>:<X.Y.Z>@sha256:...` image in an app's
-docker-compose.yml it:
-  1. lists the upstream GitHub releases (non-draft, non-prerelease, plain
-     X.Y.Z tags) published at least MIN_AGE_DAYS ago,
-  2. picks the highest one above the current tag,
-  3. resolves that tag's digest on ghcr.io (skipping versions whose image
-     doesn't exist),
-  4. rewrites the compose tag + digest and, when the app's umbrel-app.yml
-     tracks that image, the version: field (keeping any +suffix), so the
-     update surfaces on umbrelOS.
-A version with no matching GitHub release is never picked: it fails closed.
+What "aged" means here: this workflow must have seen the SAME image digest
+for that version for at least MIN_AGE_DAYS, and the version must have a
+published, non-prerelease GitHub release (also at least MIN_AGE_DAYS old).
+The first-seen clock lives in a state file this script reads and writes
+(the workflow keeps it on the `ghcr-release-age-state` branch). It is what
+makes the quarantine hold up:
+  - re-pushing an existing tag with a new image changes its digest, which
+    restarts that version's clock (same as Docker Hub's tag_last_pushed);
+  - a release's dates and tag name can be edited after the fact, but a
+    version we have never seen before starts at day 0 regardless;
+  - a version whose release is deleted or turned into a prerelease drops
+    out, so a yanked release never gets picked: it fails closed.
+Each version keeps its own clock and the highest aged one wins (the rule
+Renovate uses where it has dates), so a project that releases more often
+than every 14 days still moves forward instead of resetting forever.
+
+For the version it picks, it rewrites the compose tag + digest and, when
+the app's umbrel-app.yml tracks that image, the version: field (keeping
+any +suffix), so the update surfaces on umbrelOS.
 
 Rolling tags (e.g. bookshelf's `:hardcover`) are skipped; Renovate keeps
 handling their digests, and it still handles ghcr.io digest refreshes for
 every image.
 
-Stdlib only. Env: GITHUB_TOKEN (optional locally, raises API rate limits),
-DRY_RUN=1 to report without writing, GITHUB_STEP_SUMMARY (set by Actions).
+Stdlib only. Env: STATE_FILE (path to the JSON state; created if missing),
+GITHUB_TOKEN (optional locally, raises API rate limits), DRY_RUN=1 to
+report without writing app files, GITHUB_STEP_SUMMARY / GITHUB_OUTPUT (set
+by Actions).
 """
 
 from __future__ import annotations
@@ -43,6 +50,9 @@ from pathlib import Path
 
 # Keep in step with minimumReleaseAge in renovate.json.
 MIN_AGE_DAYS = 14
+
+# Newer versions to track per image; bounds registry lookups per run.
+MAX_TRACKED = 15
 
 # ghcr.io image -> GitHub repo, where they differ. Others map 1:1.
 REPO_OVERRIDES = {
@@ -61,6 +71,7 @@ IMAGE_RE = re.compile(
     re.MULTILINE,
 )
 SEMVER_RE = re.compile(r"^(v?)(\d+)\.(\d+)\.(\d+)$")
+DIGEST_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
 MANIFEST_ACCEPT = ", ".join(
     [
         "application/vnd.oci.image.index.v1+json",
@@ -88,11 +99,14 @@ def github_releases(repo: str) -> list[dict]:
     return json.loads(body)
 
 
-def ghcr_digest(owner: str, name: str, tag: str) -> str | None:
+def ghcr_token(owner: str, name: str) -> str:
+    _, body = http(f"https://ghcr.io/token?scope=repository:{owner}/{name}:pull")
+    return json.loads(body)["token"]
+
+
+def ghcr_digest(owner: str, name: str, tag: str, token: str) -> str | None:
     """Digest the tag points to now (the multi-arch index where one exists),
     the same digest Renovate pins. None if the tag doesn't exist."""
-    _, body = http(f"https://ghcr.io/token?scope=repository:{owner}/{name}:pull")
-    token = json.loads(body)["token"]
     try:
         headers, _ = http(
             f"https://ghcr.io/v2/{owner}/{name}/manifests/{tag}",
@@ -104,7 +118,7 @@ def ghcr_digest(owner: str, name: str, tag: str) -> str | None:
             return None
         raise
     digest = headers.get("Docker-Content-Digest", "")
-    return digest if re.fullmatch(r"sha256:[0-9a-f]{64}", digest) else None
+    return digest if DIGEST_RE.match(digest) else None
 
 
 def parse(tag: str) -> tuple[str, Version] | None:
@@ -118,20 +132,21 @@ def fmt(v: Version) -> str:
     return ".".join(map(str, v))
 
 
-def eligible_releases(repo: str, now: dt.datetime) -> list[tuple[Version, dt.datetime]]:
-    """(version, published_at) for releases old enough, newest first."""
-    cutoff = now - dt.timedelta(days=MIN_AGE_DAYS)
-    out = []
+def ts(value: str) -> dt.datetime:
+    return dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def newer_releases(repo: str, current: Version) -> list[tuple[Version, dt.datetime]]:
+    """(version, published_at) for published, non-prerelease X.Y.Z releases
+    above current, newest first."""
+    out = {}
     for rel in github_releases(repo):
         if rel.get("draft") or rel.get("prerelease") or not rel.get("published_at"):
             continue
         parsed = parse(rel.get("tag_name") or "")
-        if not parsed:
-            continue
-        published = dt.datetime.fromisoformat(rel["published_at"].replace("Z", "+00:00"))
-        if published <= cutoff:
-            out.append((parsed[1], published))
-    return sorted(out, reverse=True)
+        if parsed and parsed[1] > current:
+            out[parsed[1]] = ts(rel["published_at"])
+    return sorted(out.items(), reverse=True)[:MAX_TRACKED]
 
 
 def update_umbrel_version(app_yml: Path, image: str, new: Version, dry_run: bool) -> str | None:
@@ -150,14 +165,25 @@ def update_umbrel_version(app_yml: Path, image: str, new: Version, dry_run: bool
     return new_line.splitlines()[-1]
 
 
+def load_state(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text())
+        return data if isinstance(data, dict) else {}
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+
 def main() -> int:
     dry_run = os.environ.get("DRY_RUN") == "1"
+    state_path = Path(os.environ.get("STATE_FILE", "ghcr-release-age-state.json"))
+    state = load_state(state_path)
+    new_state: dict = {}
     now = dt.datetime.now(dt.timezone.utc)
+    cutoff = now - dt.timedelta(days=MIN_AGE_DAYS)
     root = Path.cwd()
     summary: list[str] = []
     changed: list[str] = []
-    errors = 0
-    checked = 0
+    errors = checked = 0
 
     for compose in sorted(root.glob("brandonjamesmarshall-*/docker-compose.yml")):
         app = compose.parent.name
@@ -169,52 +195,66 @@ def main() -> int:
             if not parsed:
                 summary.append(f"| {app} | `{image}:{tag}` | rolling tag, Renovate handles digests |")
                 continue
-            prefix, current = parsed
             checked += 1
+            prefix, current = parsed
             repo = REPO_OVERRIDES.get(f"{owner}/{name}", f"{owner}/{name}")
+            seen_before = state.get(image, {})
+            seen: dict = {}
+            pick = None
+            waiting = []
             try:
-                candidates = [
-                    (v, pub) for v, pub in eligible_releases(repo, now) if v > current
-                ]
-                if app in MANUAL_MAJOR_APPS:
-                    majors = [v for v, _ in candidates if v[0] > current[0]]
-                    if majors:
-                        print(f"{app}: major {fmt(majors[0])} needs a human, skipping majors")
-                    candidates = [(v, p) for v, p in candidates if v[0] == current[0]]
-                pick = None
-                for v, pub in candidates:
-                    digest = ghcr_digest(owner, name, prefix + fmt(v))
-                    if digest:
-                        pick = (v, pub, digest)
-                        break
-                    print(f"{app}: {image}:{prefix}{fmt(v)} has a release but no image, trying older")
+                token = ghcr_token(owner, name)
+                for v, published in newer_releases(repo, current):
+                    if app in MANUAL_MAJOR_APPS and v[0] > current[0]:
+                        waiting.append(f"{prefix}{fmt(v)} is a major, needs a human")
+                        continue
+                    digest = ghcr_digest(owner, name, prefix + fmt(v), token)
+                    if not digest:
+                        continue  # release without an image (yet)
+                    entry = seen_before.get(fmt(v), {})
+                    if entry.get("digest") != digest:
+                        entry = {"digest": digest, "first_seen": now.isoformat(timespec="seconds")}
+                    seen[fmt(v)] = entry
+                    first_seen = ts(entry["first_seen"])
+                    if pick is None and published <= cutoff and first_seen <= cutoff:
+                        pick = (v, digest, first_seen)
+                    elif pick is None:
+                        ready = max(published, first_seen) + dt.timedelta(days=MIN_AGE_DAYS)
+                        waiting.append(f"{prefix}{fmt(v)} ready {ready.date()}")
             except (urllib.error.URLError, KeyError, ValueError) as err:
                 errors += 1
+                new_state[image] = seen_before  # keep clocks through an outage
                 print(f"::warning::{app}: lookup failed for {image} ({repo}): {err}")
                 summary.append(f"| {app} | `{image}:{tag}` | lookup failed: {err} |")
                 continue
 
             if not pick:
-                summary.append(f"| {app} | `{image}:{tag}` | up to date (no newer release aged {MIN_AGE_DAYS}d) |")
+                new_state[image] = seen
+                detail = "; ".join(waiting[:3]) or "no newer release"
+                summary.append(f"| {app} | `{image}:{tag}` | up to date ({detail}) |")
                 continue
 
-            v, pub, digest = pick
+            v, digest, first_seen = pick
+            # Versions at or below the new one no longer need a clock.
+            new_state[image] = {k: e for k, e in seen.items() if parse(k)[1] > v}
             new_tag = prefix + fmt(v)
-            age = (now - pub).days
             line = f"{m.group('indent')}{image}:{new_tag}@{digest}{m.group('trail')}"
             text = text[: m.start()] + line + text[m.end() :]
             if not dry_run:
                 compose.write_text(text)
             version_line = update_umbrel_version(compose.parent / "umbrel-app.yml", image, v, dry_run)
-            note = f"{tag} → {new_tag} (released {pub.date()}, {age}d old)"
+            age = (now - first_seen).days
+            note = f"{tag} → {new_tag} (same digest for {age}d)"
             if version_line:
                 note += f"; umbrel-app.yml `{version_line.strip()}`"
             print(f"{app}: {note}")
             summary.append(f"| {app} | `{image}` | **{note}** |")
-            changed.append(f"{app}: {image} {tag} -> {new_tag} (released {pub.date()}, {age} days ago)")
-            # The match offsets above are now stale; one ghcr image per
-            # compose file is all this repo has, so stop scanning the file.
+            changed.append(f"{app}: {image} {tag} -> {new_tag} (digest unchanged for {age} days)")
+            # Match offsets are stale now; this repo has one ghcr image per
+            # compose file, so stop scanning it.
             break
+
+    state_path.write_text(json.dumps(new_state, indent=2, sort_keys=True) + "\n")
 
     report = "\n".join(
         [f"### ghcr.io release-age updates{' (dry run)' if dry_run else ''}", "",

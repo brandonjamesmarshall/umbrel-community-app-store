@@ -2,10 +2,15 @@ name: Update ghcr.io apps after 14 days
 
 # Renovate can't date ghcr.io releases, so under the repo-wide 14-day
 # minimumReleaseAge it holds every ghcr.io version bump forever. This job
-# keeps the same 14-day quarantine but dates each version from the upstream
-# GitHub release instead, then commits the newest version that is old enough
-# (image tag + digest, and the umbrel-app.yml version so umbrelOS shows the
-# update). Details in .github/scripts/ghcr_release_age.py.
+# keeps the same 14-day quarantine with its own clock: a version qualifies
+# once this job has seen the same image digest for it for 14 days (and it
+# has a published GitHub release). It then commits the newest qualifying
+# version (image tag + digest, and the umbrel-app.yml version so umbrelOS
+# shows the update). Details in .github/scripts/ghcr_release_age.py.
+#
+# The first-seen clock is kept in state.json on the ghcr-release-age-state
+# branch, outside master so it doesn't add commits there. Losing that
+# branch is safe: every clock restarts, which only delays updates.
 #
 # It commits straight to master like the version-bump workflow does: Actions
 # isn't allowed to open PRs in this repo, and Renovate's auto-merged PRs get
@@ -37,12 +42,49 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Find ghcr.io releases at least 14 days old
+      - name: Load first-seen state
+        run: |
+          set -euo pipefail
+          # Explicit ref, not FETCH_HEAD: checkout leaves FETCH_HEAD pointing
+          # at master, which must never become the state branch's parent.
+          if git fetch --depth=1 origin +refs/heads/ghcr-release-age-state:refs/state/prev; then
+            git show refs/state/prev:state.json > "$RUNNER_TEMP/state.json"
+          else
+            echo "No state branch yet: every version starts at day 0."
+            echo '{}' > "$RUNNER_TEMP/state.json"
+          fi
+
+      - name: Find ghcr.io versions aged 14 days
         id: age
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+          STATE_FILE: ${{ runner.temp }}/state.json
         run: python3 -I .github/scripts/ghcr_release_age.py
+
+      - name: Save first-seen state
+        if: ${{ !inputs.dry_run }}
+        env:
+          STATE_FILE: ${{ runner.temp }}/state.json
+        run: |
+          set -euo pipefail
+          # Commit state.json to its own branch with plumbing, so the master
+          # working tree is untouched.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BLOB=$(git hash-object -w "$STATE_FILE")
+          TREE=$(printf '100644 blob %s\tstate.json\n' "$BLOB" | git mktree)
+          MSG="Update ghcr.io first-seen state"
+          if git rev-parse -q --verify refs/state/prev >/dev/null; then
+            if [ "$(git rev-parse 'refs/state/prev^{tree}')" = "$TREE" ]; then
+              echo "State unchanged."
+              exit 0
+            fi
+            COMMIT=$(git commit-tree "$TREE" -p refs/state/prev -m "$MSG")
+          else
+            COMMIT=$(git commit-tree "$TREE" -m "$MSG")
+          fi
+          git push origin "$COMMIT:refs/heads/ghcr-release-age-state"
 
       - name: Commit and push
         if: ${{ !inputs.dry_run }}
