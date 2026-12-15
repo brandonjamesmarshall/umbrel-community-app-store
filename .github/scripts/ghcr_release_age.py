@@ -124,9 +124,10 @@ def github_releases(repo: str, current: Version, max_pages: int = 10) -> list[di
 
 
 def github_release_by_tag(repo: str, version: Version) -> dict | None:
-    """The release for a version, looked up directly (tag with or without a
-    leading v), so a version already aging is found wherever it sits in
-    the release list. None if there is no such release."""
+    """The stable release for a version, looked up directly (tag with or
+    without a leading v; both are checked, since one form may be a
+    prerelease), so a version already aging is found wherever it sits in
+    the release list. None if neither form is a stable release."""
     for tag in (f"v{fmt(version)}", fmt(version)):
         try:
             _, body = http(
@@ -136,7 +137,9 @@ def github_release_by_tag(repo: str, version: Version) -> dict | None:
             if err.code == 404:
                 continue
             raise
-        return json.loads(body)
+        rel = json.loads(body)
+        if is_stable(rel):
+            return rel
     return None
 
 
