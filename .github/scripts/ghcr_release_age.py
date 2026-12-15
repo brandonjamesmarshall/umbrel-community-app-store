@@ -92,27 +92,52 @@ def http(url: str, headers: dict[str, str] | None = None, method: str = "GET"):
         return resp.headers, resp.read()
 
 
-def github_releases(repo: str, current: Version, max_pages: int = 10) -> list[dict]:
-    """Releases newest first, paged until a page's stable versions are all at
-    or below current (older pages are older releases), so a candidate is
-    never paged out while it ages, however fast upstream releases."""
+def github_headers() -> dict[str, str]:
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "ghcr-release-age"}
     token = os.environ.get("GITHUB_TOKEN")
     if token:
         headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
+def is_stable(rel: dict) -> bool:
+    return bool(not rel.get("draft") and not rel.get("prerelease") and rel.get("published_at"))
+
+
+def github_releases(repo: str, current: Version, max_pages: int = 10) -> list[dict]:
+    """Recent releases, for discovering NEW candidates. Paged until a page's
+    stable versions are all at or below current. GitHub lists releases by
+    creation time, not version, so this is a heuristic; versions that
+    already have a clock don't rely on it (see github_release_by_tag)."""
     out: list[dict] = []
     for page in range(1, max_pages + 1):
         _, body = http(
-            f"https://api.github.com/repos/{repo}/releases?per_page=100&page={page}", headers
+            f"https://api.github.com/repos/{repo}/releases?per_page=100&page={page}",
+            github_headers(),
         )
         batch = json.loads(body)
         out.extend(batch)
-        versions = [p[1] for r in batch if (p := parse(r.get("tag_name") or ""))]
-        # Stop only on a page of stable versions with none above current.
-        # A page of prereleases or odd tags says nothing, so keep going.
+        versions = [p[1] for r in batch if is_stable(r) and (p := parse(r.get("tag_name") or ""))]
         if len(batch) < 100 or (versions and max(versions) <= current):
             break
     return out
+
+
+def github_release_by_tag(repo: str, version: Version) -> dict | None:
+    """The release for a version, looked up directly (tag with or without a
+    leading v), so a version already aging is found wherever it sits in
+    the release list. None if there is no such release."""
+    for tag in (f"v{fmt(version)}", fmt(version)):
+        try:
+            _, body = http(
+                f"https://api.github.com/repos/{repo}/releases/tags/{tag}", github_headers()
+            )
+        except urllib.error.HTTPError as err:
+            if err.code == 404:
+                continue
+            raise
+        return json.loads(body)
+    return None
 
 
 def ghcr_token(owner: str, name: str) -> str:
@@ -153,22 +178,30 @@ def ts(value: str) -> dt.datetime:
 
 
 def newer_releases(
-    repo: str, current: Version, allow_major: bool
+    repo: str, current: Version, allow_major: bool, tracked: list[str]
 ) -> list[tuple[Version, dt.datetime]]:
     """(version, published_at) for published, non-prerelease X.Y.Z releases
-    above current, newest first. All of them, not a top-N: a version keeps
-    aging while newer ones arrive, so it has to stay in view until it
-    qualifies."""
+    above current, newest first: every one found in the recent release
+    list, plus every version in `tracked` (those with a clock already),
+    each looked up directly so none drops out while it ages."""
     out = {}
-    for rel in github_releases(repo, current):
-        if rel.get("draft") or rel.get("prerelease") or not rel.get("published_at"):
-            continue
+
+    def add(rel: dict | None) -> None:
+        if not rel or not is_stable(rel):
+            return
         parsed = parse(rel.get("tag_name") or "")
         if not parsed or parsed[1] <= current:
-            continue
+            return
         if not allow_major and parsed[1][0] > current[0]:
-            continue
+            return
         out[parsed[1]] = ts(rel["published_at"])
+
+    for rel in github_releases(repo, current):
+        add(rel)
+    for key in tracked:
+        parsed = parse(key)
+        if parsed and parsed[1] not in out and parsed[1] > current:
+            add(github_release_by_tag(repo, parsed[1]))
     return sorted(out.items(), reverse=True)
 
 
@@ -231,7 +264,8 @@ def main() -> int:
             try:
                 token = ghcr_token(owner, name)
                 allow_major = app not in MANUAL_MAJOR_APPS
-                for v, published in newer_releases(repo, current, allow_major):
+                tracked = list(seen_before)
+                for v, published in newer_releases(repo, current, allow_major, tracked):
                     digest = ghcr_digest(owner, name, prefix + fmt(v), token)
                     if not digest:
                         continue  # release without an image (yet)
