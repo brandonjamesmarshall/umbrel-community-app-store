@@ -93,9 +93,9 @@ def http(url: str, headers: dict[str, str] | None = None, method: str = "GET"):
 
 
 def github_releases(repo: str, current: Version, max_pages: int = 10) -> list[dict]:
-    """Releases newest first, paged until a page holds nothing above current
-    (older pages are older releases) so a candidate is never paged out while
-    it ages, however fast upstream releases."""
+    """Releases newest first, paged until a page's stable versions are all at
+    or below current (older pages are older releases), so a candidate is
+    never paged out while it ages, however fast upstream releases."""
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "ghcr-release-age"}
     token = os.environ.get("GITHUB_TOKEN")
     if token:
@@ -107,8 +107,10 @@ def github_releases(repo: str, current: Version, max_pages: int = 10) -> list[di
         )
         batch = json.loads(body)
         out.extend(batch)
-        newer = [r for r in batch if (p := parse(r.get("tag_name") or "")) and p[1] > current]
-        if len(batch) < 100 or not newer:
+        versions = [p[1] for r in batch if (p := parse(r.get("tag_name") or ""))]
+        # Stop only on a page of stable versions with none above current.
+        # A page of prereleases or odd tags says nothing, so keep going.
+        if len(batch) < 100 or (versions and max(versions) <= current):
             break
     return out
 
