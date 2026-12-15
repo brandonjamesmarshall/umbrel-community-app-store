@@ -1,0 +1,200 @@
+{
+  "ghcr.io/actions/actions-runner": {
+    "2.337.0": {
+      "digest": "sha256:e5496277be5d09bc968b3d64911b74e219ac4a3f2edce956a3ecf9271bea1ef4",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "2.338.0": {
+      "digest": "sha256:4ffadc0002b2581327e06101fc8c06cd189232baf79fe561fac9caeb76f5e807",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "2.338.2": {
+      "digest": "sha256:6d0b2d80d80f143f77dcb676e50920100bbb547e39e883454d57f45ab8c31300",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "2.339.0": {
+      "digest": "sha256:10b27a808cadac719f97ba54e0aad3f97de2809fae33a9d7c0e7173147952359",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    }
+  },
+  "ghcr.io/calibrain/shelfmark": {
+    "1.3.10": {
+      "digest": "sha256:33955508fedbda5aaedc5f6f6d0451c4cda73d3fc4707058c350ee30e5539bb3",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.3.11": {
+      "digest": "sha256:394b703c5409a8669af246179d8e5ec23b971565b35000c9ac1e150454d66e1c",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.3.12": {
+      "digest": "sha256:e22413551ab647388f0279f1d7b7db3ff4a6fe1151337b5b234d3747cc09f5a3",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.3.13": {
+      "digest": "sha256:ee0f3a15a8cc37a43a39fb9e768eac0c9a4ac328014b9b914bad7c1be232bd90",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.3.14": {
+      "digest": "sha256:e19458e598adbb7e4dae422d1cc8fb0d6fda6f532cd97ea2cb6d4e6b04e7e9ca",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.3.15": {
+      "digest": "sha256:9602290324993c801b319d3166b202b96bd9039af2416f0916dae03a5bdca815",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.3.6": {
+      "digest": "sha256:22688cce89c0d5eca8be6f371cff6b0326fdee5540cd4992faa451d133e76989",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.3.7": {
+      "digest": "sha256:520715f311502261b0ebd4fcfe078835490a95dd1c587b96c7ea175cf80cf8f6",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.3.8": {
+      "digest": "sha256:b5cef84eb40555edbe6b6e912281f02a31fc0a8e344a5c96c34a31bec2cc663d",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.3.9": {
+      "digest": "sha256:1a23ba495cc7a0284276aa510664dfd276854f7d5264acfa1e8e1015f9cc0b20",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.4.0": {
+      "digest": "sha256:4ef757349c3c7a7d90ba95b1e2a46ce4dd460a4776efbcf2aa1b1c476e7d5de5",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.5.0": {
+      "digest": "sha256:c598583bebc70d9ecab49e7e65ba627e08389352df35b647462e33894b3cfb14",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.5.1": {
+      "digest": "sha256:acfa46b8be80f1e2f084a7703ff027ab274397feb24006114e92c05c140b62c3",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.6.0": {
+      "digest": "sha256:51091200afb8afd9f1dba07596e9e81a96d499e42ff96fee676b29a7cac24016",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.6.1": {
+      "digest": "sha256:0e5c9ff5f858a9695dc18bc355d8aa29dfee5c0d9c634919484c2bab9955ad5a",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.6.2": {
+      "digest": "sha256:0b400a5d58951b35bfede3d9943b632551259c31e130316fe56c5cc0e2e4faea",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.7.0": {
+      "digest": "sha256:6544e02595271b0267b9acda58fa7f3db6f14942bece51b7aadfe4000cf34f1c",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.7.1": {
+      "digest": "sha256:c5a0df5c859f5b2d8b77bcd13979c1d695599e8674c40c3cc1053e6133510fc5",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.7.2": {
+      "digest": "sha256:c7d2e085e1828334653bee22fbcb2a8728bb2e2503a5c7d72601966c79510629",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "1.8.0": {
+      "digest": "sha256:651adb415c529b5e0764522a28fcae0f1a4f41c1ae3ef7df1052a97b9762a733",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    }
+  },
+  "ghcr.io/mealie-recipes/mealie": {
+    "3.26.0": {
+      "digest": "sha256:a4d12ab3a009832cc94058345e22aea831c3e992e94783fefc1cd5a08544fe0c",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.27.0": {
+      "digest": "sha256:ba24b88462380fb59a6c7d04c6d9e607e0b6b04e31306592181186bcdab1952b",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.28.0": {
+      "digest": "sha256:8b02290f4d1806f02acac6f25f6d48a3c965612fda1f8e914d5af533276f8688",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.29.0": {
+      "digest": "sha256:78eb28b8776d0bad40c5e605c72b3f4f5976793e491558c7dcbdfc04c835d4bc",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.30.0": {
+      "digest": "sha256:90f83da6f3ab0a421efc827118a556168573930105f13fa3321768f42163d784",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.31.0": {
+      "digest": "sha256:97e21ac96e9a8d1ee15aaf558ba3f14998936b9d6f334e40ebb4c6c2127dc12f",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.32.0": {
+      "digest": "sha256:fcf6e2da559d9cc5f8409218c735a5d95d41ba3dfb1796013807acea8258a112",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.33.0": {
+      "digest": "sha256:43e341f29ce3929e90ba3492e6f72046793bb18833d81138b0b0149903882392",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    }
+  },
+  "ghcr.io/paperless-ngx/paperless-ngx": {
+    "3.2.0": {
+      "digest": "sha256:22dc423ff48ac1629977dbf0c9625ba9f60d3bd1291a2ff173c65351984a14c2",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.2.1": {
+      "digest": "sha256:5fa76604a81df6945086e0837b14b56543d137e8ce4f311cc5d9ebe907e74e79",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.3.0": {
+      "digest": "sha256:6b94799bc769a063b3340cc5847402e626d4d91d29a295a8e747f8e9bead4207",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.3.1": {
+      "digest": "sha256:cb91bfb468e63025a9d10c01b54c33665113668eee61b490db96de19b860b9c4",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.3.2": {
+      "digest": "sha256:d232cba37cc0bab0d6c6581ecd320383b7a6f49f33e0fd16adda4d009eb600dd",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.3.3": {
+      "digest": "sha256:dba0242c1df1843643df4eb50ce5639f3a7900f414879088fd5bed8eaf2d456d",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.3.4": {
+      "digest": "sha256:9bc6e8248891bcfa6f52fffe8b81e4ea8cae75790c3ec1b9906961a7ba55c969",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.4.0": {
+      "digest": "sha256:7c1d98afd200def9e2bad3a377d30829e8d486554b3c818995af5860114ea17f",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.4.1": {
+      "digest": "sha256:1a08d8dfc2b51a08de09652dd86ad4d0c611c362382f944533ad38b73125fbc4",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.4.2": {
+      "digest": "sha256:d704e84f88300eb6ab001ab15720a2330ff99169cf9f94d6b8fcc44b63a84c84",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.5.0": {
+      "digest": "sha256:8c1e2c4e0abb50576c7a09f062ed581e2d955e298a302e1e196a35338639005e",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.5.1": {
+      "digest": "sha256:8508853b8a0f8394074260957d0be186c8c64f346973b24a7583de4580f306b9",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.6.0": {
+      "digest": "sha256:1b19c2776eac9188d3ce2dde9795ef97260c190ba8ad5abf77a3f8a74e2125d0",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    },
+    "3.6.1": {
+      "digest": "sha256:8e9c6b70613bedf4c5c9cfaf651a75707261c8d6e83f43efbe7e21bd207e6056",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    }
+  },
+  "ghcr.io/schlagmichdoch/pairdrop": {
+    "1.11.3": {
+      "digest": "sha256:14f2f9da12c7c26708b0077ca1c425a2bef799c333408baf0540ca4d7a9f0205",
+      "first_seen": "2026-12-15T16:42:54+00:00"
+    }
+  }
+}
