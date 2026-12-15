@@ -215,11 +215,27 @@ Free for public repositories. After that, look for the auto-created
 "Dependency Dashboard" issue to see all known updates and where each is in
 the wait window.
 
+**Images on ghcr.io** need one extra piece. Renovate can't read release
+dates from ghcr.io, so it would hold their version bumps forever. Instead,
+[a daily workflow](./.github/workflows/ghcr-release-age.yml) runs its own
+14-day clock: a version qualifies once the workflow has seen the same image
+digest for it for 14 days and it has a published GitHub release that old.
+It then commits the newest qualifying version (tag, digest and `version:`
+field). Re-pushing a tag restarts that version's clock, and a version whose
+release is pulled is never picked. The clocks live on the
+`ghcr-release-age-state` branch; deleting it only delays updates. Renovate still handles ghcr.io digest refreshes, and its Dependency
+Dashboard checkboxes still work to expedite a ghcr.io update by hand.
+
 Tunables in [`renovate.json`](./renovate.json):
 
 - `minimumReleaseAge` — bump higher (e.g. `"30 days"`) for more caution.
+  Change `MIN_AGE_DAYS` in
+  [`ghcr_release_age.py`](./.github/scripts/ghcr_release_age.py) to match.
 - Per-image `automerge: false` in `packageRules` if you want hands-on
   review of certain apps (security-critical ones, for example).
+  For ghcr.io apps, also add the app folder to `MANUAL_APPS` in
+  [`ghcr_release_age.py`](./.github/scripts/ghcr_release_age.py), which
+  doesn't read `renovate.json`.
 
 ---
 
