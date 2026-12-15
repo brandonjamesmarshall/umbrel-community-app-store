@@ -1,0 +1,64 @@
+name: Update ghcr.io apps after 14 days
+
+# Renovate can't date ghcr.io releases, so under the repo-wide 14-day
+# minimumReleaseAge it holds every ghcr.io version bump forever. This job
+# keeps the same 14-day quarantine but dates each version from the upstream
+# GitHub release instead, then commits the newest version that is old enough
+# (image tag + digest, and the umbrel-app.yml version so umbrelOS shows the
+# update). Details in .github/scripts/ghcr_release_age.py.
+#
+# It commits straight to master like the version-bump workflow does: Actions
+# isn't allowed to open PRs in this repo, and Renovate's auto-merged PRs get
+# no human review either.
+#
+# Security note: no untrusted event input reaches a run: block. The only
+# external strings (upstream release tags, registry digests) are handled in
+# Python and must match strict X.Y.Z / sha256 patterns before they're used.
+
+on:
+  schedule:
+    - cron: '23 7 * * *'  # daily, after Renovate's "before 06:00" window
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Report what would change without committing
+        type: boolean
+        default: false
+
+concurrency:
+  group: ghcr-release-age
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Find ghcr.io releases at least 14 days old
+        id: age
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+        run: python3 -I .github/scripts/ghcr_release_age.py
+
+      - name: Commit and push
+        if: ${{ !inputs.dry_run }}
+        env:
+          CHANGES: ${{ steps.age.outputs.changes }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet; then
+            echo "Nothing to update."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -a -F - <<EOF
+          Update ghcr.io apps past the 14-day release age
+
+          $CHANGES
+          EOF
+          git push || { git pull --rebase && git push; }
