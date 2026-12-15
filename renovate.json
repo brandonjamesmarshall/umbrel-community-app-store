@@ -69,17 +69,7 @@
       "ignoreTests": true
     },
     {
-      "description": "Stateful infra in the buzz app must never automerge majors: a Postgres major refuses to start on the previous major's data dir (pg_upgrade is a manual migration \u2014 exactly what took the relay down on 2026-07-31 when postgres 17->18 automerged and shipped as an app update). Majors here open a PR and wait for a human \u2014 the pg-migrate one-shot automates the data migration, but the compose (pg-migrate's pinned old major, PGDATA path, retire paths) must be updated in the same PR.",
-      "matchFileNames": [
-        "brandonjamesmarshall-buzz/**"
-      ],
-      "matchUpdateTypes": [
-        "major"
-      ],
-      "automerge": false
-    },
-    {
-      "description": "Same rule for paperless-ngx: its Postgres holds the document metadata, and a major bump shipped unattended would strand it on the old data dir. Majors open a PR and wait for a human, who copies buzz's pg-migrate one-shot into the paperless compose in that same PR.",
+      "description": "Stateful infra in paperless-ngx must never automerge majors: its Postgres holds the document metadata, and a Postgres major refuses to start on the previous major's data dir. Majors open a PR and wait for a human, who adds a pg-migrate one-shot to the paperless compose in that same PR (the retired buzz app's is in git history: brandonjamesmarshall-buzz/docker-compose.yml at 215faced).",
       "matchFileNames": [
         "brandonjamesmarshall-paperless-ngx/**"
       ],
@@ -87,22 +77,6 @@
         "major"
       ],
       "automerge": false
-    },
-    {
-      "description": "The buzz pg-migrate one-shot intentionally stays on the PREVIOUS Postgres major \u2014 its whole job is dumping the old-major cluster during the major upgrade \u2014 so never propose version bumps for it (digest refreshes are fine). Its pin moves by hand in the same PR as the next major.",
-      "matchFileNames": [
-        "brandonjamesmarshall-buzz/**"
-      ],
-      "matchPackageNames": [
-        "postgres"
-      ],
-      "matchCurrentValue": "17-alpine",
-      "matchUpdateTypes": [
-        "major",
-        "minor",
-        "patch"
-      ],
-      "enabled": false
     }
   ],
   "customManagers": [

@@ -126,5 +126,6 @@ Renovate opens a PR when a new Paperless release is 14 days old, bumping both
 the image digest and `version:` in `umbrel-app.yml`, and merges it
 automatically; umbrelOS then offers the update. Postgres major bumps are
 gated to a human PR — a major refuses to start on the previous major's data
-directory, so that PR also has to carry a dump/restore migration (the `buzz`
-app in this store has one to copy).
+directory, so that PR also has to carry a dump/restore migration (the retired
+`buzz` app had one: `brandonjamesmarshall-buzz/docker-compose.yml` at `215faced`
+in git history).

@@ -39,13 +39,14 @@ version: "3.7"
 #
 # Postgres majors are pinned and gated to a human PR in renovate.json — a
 # major refuses to start on the previous major's data dir. When one lands,
-# copy the pg-migrate one-shot from the buzz app into this compose.
+# add a pg-migrate one-shot to this compose (the retired buzz app's is in
+# git history: brandonjamesmarshall-buzz/docker-compose.yml at 215faced).
 #
 # User-specific config (PAPERLESS_URL for a Pangolin domain, PAPERLESS_TIME_ZONE,
 # PAPERLESS_OCR_LANGUAGE) goes in ${APP_DATA_DIR}/.env — see the README.
 # Nothing below is set in `environment:` unless it must not be overridable
 # there, since `environment:` wins over `env_file:`. Needs Compose >= v2.24
-# for the long-form env_file, same as newt and buzz.
+# for the long-form env_file, same as newt.
 
 services:
 
