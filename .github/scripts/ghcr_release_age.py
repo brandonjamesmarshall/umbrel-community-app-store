@@ -92,13 +92,25 @@ def http(url: str, headers: dict[str, str] | None = None, method: str = "GET"):
         return resp.headers, resp.read()
 
 
-def github_releases(repo: str) -> list[dict]:
+def github_releases(repo: str, current: Version, max_pages: int = 10) -> list[dict]:
+    """Releases newest first, paged until a page holds nothing above current
+    (older pages are older releases) so a candidate is never paged out while
+    it ages, however fast upstream releases."""
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "ghcr-release-age"}
     token = os.environ.get("GITHUB_TOKEN")
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    _, body = http(f"https://api.github.com/repos/{repo}/releases?per_page=100", headers)
-    return json.loads(body)
+    out: list[dict] = []
+    for page in range(1, max_pages + 1):
+        _, body = http(
+            f"https://api.github.com/repos/{repo}/releases?per_page=100&page={page}", headers
+        )
+        batch = json.loads(body)
+        out.extend(batch)
+        newer = [r for r in batch if (p := parse(r.get("tag_name") or "")) and p[1] > current]
+        if len(batch) < 100 or not newer:
+            break
+    return out
 
 
 def ghcr_token(owner: str, name: str) -> str:
@@ -142,11 +154,11 @@ def newer_releases(
     repo: str, current: Version, allow_major: bool
 ) -> list[tuple[Version, dt.datetime]]:
     """(version, published_at) for published, non-prerelease X.Y.Z releases
-    above current, newest first. All of them (the API's newest 100), not a
-    top-N: a version keeps aging while newer ones arrive, so it has to stay
-    in view until it qualifies."""
+    above current, newest first. All of them, not a top-N: a version keeps
+    aging while newer ones arrive, so it has to stay in view until it
+    qualifies."""
     out = {}
-    for rel in github_releases(repo):
+    for rel in github_releases(repo, current):
         if rel.get("draft") or rel.get("prerelease") or not rel.get("published_at"):
             continue
         parsed = parse(rel.get("tag_name") or "")
