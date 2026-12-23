@@ -9,7 +9,7 @@ services:
 
   server:
     # Pinned to immutable digest — refresh in a reviewed commit, never auto-update.
-    image: linuxserver/resilio-sync:3.1.2@sha256:61b4760f1848718bab96d2d07d9e94a9248b9c723c1d658150464639bac6e5bf
+    image: linuxserver/resilio-sync:3.1.2@sha256:4c20ed517d1126f7b26c233fe78041a9d64acfbd10db327f1020dd4c78f0f410
     restart: on-failure
     environment:
       PUID: "1000"
