@@ -11,7 +11,7 @@ services:
 
   newt:
     # Pinned to immutable digest — refresh in a reviewed commit, never auto-update.
-    image: fosrl/newt:1.21.0@sha256:f73152e6397df90f399878ed980405e4c4d22cb69d241cb5fb14f8a3b129c84f
+    image: fosrl/newt:1.22.1@sha256:477f1929fc9e2c7180e776d16b0c6b69a6603e5fadf07035ff09e9fa69680a06
     restart: unless-stopped
     env_file:
       # Long-form with required:false so a missing/misplaced .env doesn't
