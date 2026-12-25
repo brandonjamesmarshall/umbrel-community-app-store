@@ -18,7 +18,7 @@ services:
       PROXY_AUTH_WHITELIST: /api,/opds
 
   server:
-    image: lscr.io/linuxserver/lazylibrarian:latest@sha256:7ade7d6e8e0d5c34826289fb402355c2b3f4cd34d506583c7cb42a9bb0c17996
+    image: lscr.io/linuxserver/lazylibrarian:latest@sha256:7140e88bcc1e84b9760d869bedc68a41fa4cf370078d77ecb92bb20f40cf5833
     restart: on-failure
     environment:
       PUID: "1000"
