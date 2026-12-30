@@ -11,7 +11,7 @@ services:
   server:
     # Official upstream image (not the linuxserver wrapper). Pinned tag + digest;
     # Renovate bumps both and keeps umbrel-app.yml version: in lockstep.
-    image: ghcr.io/schlagmichdoch/pairdrop:v1.11.2@sha256:c4b30977264a76e335740089e693a52a0d0d616330dec7f93c7b96beef7b4a02
+    image: ghcr.io/schlagmichdoch/pairdrop:v1.11.3@sha256:14f2f9da12c7c26708b0077ca1c425a2bef799c333408baf0540ca4d7a9f0205
     restart: on-failure
     environment:
       # Files go browser-to-browser over WebRTC; this container is only the

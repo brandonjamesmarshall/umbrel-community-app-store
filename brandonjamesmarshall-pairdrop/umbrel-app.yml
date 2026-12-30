@@ -5,7 +5,7 @@ tagline: AirDrop for every device, in the browser
 icon: https://raw.githubusercontent.com/brandonjamesmarshall/umbrel-community-app-store/master/icons/pairdrop.png
 category: Files
 # renovate: datasource=docker depName=ghcr.io/schlagmichdoch/pairdrop
-version: "v1.11.2"
+version: "v1.11.3"
 port: 8223
 description: >-
   PairDrop is the maintained successor to Snapdrop: local file sharing in

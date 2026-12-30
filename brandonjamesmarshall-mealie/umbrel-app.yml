@@ -5,7 +5,7 @@ tagline: Recipe manager and meal planner, with its own login
 icon: https://getumbrel.github.io/umbrel-apps-gallery/mealie/icon.svg
 category: Files
 # renovate: datasource=docker depName=ghcr.io/mealie-recipes/mealie
-version: "3.25.1"
+version: "3.33.0"
 port: 9926
 description: >-
   Mealie is a self-hosted recipe manager and meal planner. Import recipes
